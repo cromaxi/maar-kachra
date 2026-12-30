@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Maar Kachra"><meta name="theme-color" content="#0a0d1f">
 <title>Maar Kachra</title>
 <meta name="claude:search" content="Maar Kachra is a 1v1 first-person shooter with a Charminar bazaar map and a NightCity stadium map. Fight a bot, or a friend when hosted on your own site, with an AK-47 and Glock.">
 <style>
@@ -84,12 +85,12 @@ tr.you{background:#10807a66}tr.them{background:#b8323f55}
 #touch button *{pointer-events:none}
 #touch .big{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);right:calc(var(--u)*1.4 + env(safe-area-inset-right,0px));bottom:calc(var(--u)*.95)}
 #touch .lf{left:calc(var(--u)*.35 + env(safe-area-inset-left,0px));bottom:calc(var(--u)*3.05)}
-#touch .ads{right:calc(var(--u)*.4);bottom:calc(var(--u)*2.45)}
-#touch .jmp{right:calc(var(--u)*.2);bottom:calc(var(--u)*1.25)}
-#touch .dck{right:calc(var(--u)*.6);bottom:calc(var(--u)*.12)}
-#touch .rld{right:calc(var(--u)*3.1);bottom:calc(var(--u)*.2)}
+#touch .ads{right:calc(var(--u)*.4 + env(safe-area-inset-right,0px));bottom:calc(var(--u)*2.45)}
+#touch .jmp{right:calc(var(--u)*.2 + env(safe-area-inset-right,0px));bottom:calc(var(--u)*1.25)}
+#touch .dck{right:calc(var(--u)*.6 + env(safe-area-inset-right,0px));bottom:calc(var(--u)*.12)}
+#touch .rld{right:calc(var(--u)*3.1 + env(safe-area-inset-right,0px));bottom:calc(var(--u)*.2)}
 #touch .mnu{top:8px;right:calc(8px + env(safe-area-inset-right,0px));width:36px;height:36px}
-#stick{position:absolute;width:calc(var(--u)*2.5);height:calc(var(--u)*2.5);left:calc(var(--u)*1.55);top:calc(100% - var(--u)*1.55);transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #ffffff66;background:#0b0f1640;pointer-events:none}
+#stick{position:absolute;width:calc(var(--u)*2.5);height:calc(var(--u)*2.5);left:calc(var(--u)*1.55 + env(safe-area-inset-left,0px));top:calc(100% - var(--u)*1.55);transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #ffffff66;background:#0b0f1640;pointer-events:none}
 #stick i{position:absolute;left:50%;top:50%;width:42%;height:42%;border-radius:50%;background:#ffffffb0;transform:translate(-50%,-50%)}
 #guns{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:6px}
 #touch #guns button{position:static;width:calc(var(--u)*2.1);height:calc(var(--u)*.95);border-radius:8px;display:flex;flex-direction:column;justify-content:center;line-height:1}
@@ -788,6 +789,8 @@ async function connect(host){
  peer.on("error",()=>$("net").textContent="Couldn't connect. Check the code and try again.");
  if(host){peer.on("open",()=>{room="host";roomCode=code;$("net").textContent="Waiting for a friend… keep this page open.";drawRoom()});peer.on("connection",c=>{if(conn&&conn.open)c.close();else wire(c)})}
  else peer.on("open",()=>wire(peer.connect("chmduel-"+code,{reliable:true})))}
+/* iPhone Safari keeps its bars; opened from the home screen the game gets the whole screen */
+if(!inClaude&&/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone)$("net").textContent="Full screen on iPhone: tap Share, then Add to Home Screen.";
 $("host").onclick=()=>connect(true);$("join").onclick=()=>connect(false);
 
 /* ---------- input ---------- */
