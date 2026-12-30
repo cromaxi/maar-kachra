@@ -118,6 +118,17 @@ body.touch #board{top:5px;transform:translateX(-50%) scale(.8);transform-origin:
  #toast{top:auto;bottom:6px}
  #count{font-size:56px;top:28%}#msg{font-size:20px;top:22%}
 }
+/* control layout editor */
+#edit{position:fixed;z-index:4;left:50%;top:6px;transform:translateX(-50%);width:min(300px,60vw);display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:12px;background:#0d1228f2;border:1px solid #fff4;font-size:13px}
+#edit.low{top:auto;bottom:6px}
+#edit small{font-size:11px;line-height:1.2}
+#edit label{display:flex;align-items:center;gap:8px;font-weight:700}
+#edit label input{flex:1;min-width:0;padding:0;margin:0;accent-color:#ffc53d}#edit output{width:38px;text-align:right}
+#edit div{display:flex;gap:4px}#edit button{flex:1;padding:4px 2px;font-size:13px}
+#touch.edit>button,#touch.edit>#guns,#touch.edit>#stick{outline:1.5px dashed #ffffffa0;outline-offset:2px;pointer-events:auto}
+#touch.edit>.sel{outline:2.5px solid #ffc53d}
+#touch.edit #guns button{pointer-events:none}
+body.editing #rotate span{display:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Bungee&display=swap">
 </head><body>
@@ -138,6 +149,12 @@ body.touch #board{top:5px;transform:translateX(-50%) scale(.8);transform-origin:
 <button class="mnu" data-k="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 <div id="guns"><button data-k="1"><span>AK-47</span><b></b></button><button data-k="2"><span>Glock</span><b></b></button></div>
 </div>
+<div id="edit" hidden>
+<b id="ename">All controls</b><small>Drag to move. Tap one to change only that one.</small>
+<label>Opacity<input type="range" id="eop" min="20" max="100" step="5"><output></output></label>
+<label>Size<input type="range" id="esize" min="60" max="160" step="5"><output></output></label>
+<div><button id="eflip" aria-label="Move this box">⇅</button><button id="eall">All</button><button id="ereset">Reset</button><button id="ecancel">Cancel</button><button id="esave" class="primary">Save</button></div>
+</div>
 <div id="rotate"><b>Turn your phone sideways</b><span>Maar Kachra is played in landscape</span><button id="rotmenu">Back to menu</button></div>
 <div class="screen lobby" id="menu">
 <div class="tag day">CHARMINAR · DAY</div><div class="tag nite">NIGHTCITY · NIGHT</div>
@@ -148,6 +165,7 @@ body.touch #board{top:5px;transform:translateX(-50%) scale(.8);transform-origin:
 <div class="row seg"><button data-map="0" aria-pressed="true">☀ Charminar</button><button data-map="1">☾ NightCity</button></div>
 <div class="row seg bot"><button data-l="0">Easy</button><button data-l="1" aria-pressed="true">Normal</button><button data-l="2">Hard</button></div>
 <button class="primary" id="play">Play against bot</button>
+<button id="custom" hidden>Customize controls</button>
 <button id="leave" hidden>Leave match</button>
 <div id="roomcode" hidden></div>
 <div class="or">or play with a friend</div>
@@ -691,7 +709,7 @@ document.body.classList.toggle("touch",touch);
 function goFull(){const d=document.documentElement;if(!touch||document.fullscreenElement||!d.requestFullscreen)return;
  d.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}
 function pause(text){playing=false;resetTouch();document.body.classList.remove("ingame");aim=0;edge=[0,0];cv.style.cursor="";for(const k in keys)keys[k]=false;$("menu").hidden=false;$("touch").hidden=true;$("play").textContent=started&&!over?"Resume":"Play against bot";$("leave").hidden=!started;if(text)$("net").textContent=text;if(document.pointerLockElement)document.exitPointerLock()}
-function resume(){playing=true;resetTouch();document.body.classList.add("ingame");goFull();for(const i of["rdy0","rdy1","exit","roomcode"])$(i).hidden=true;document.querySelector("#menu .panel").classList.remove("room");$("play").classList.remove("locked");$("play").disabled=false;edge=[0,0];cv.style.cursor=touch?"":"none";$("menu").hidden=true;$("final").hidden=true;$("touch").hidden=!touch;$("play_hud").hidden=false;audio();lock()}
+function resume(){endEdit(false);playing=true;resetTouch();document.body.classList.add("ingame");goFull();for(const i of["rdy0","rdy1","exit","roomcode"])$(i).hidden=true;document.querySelector("#menu .panel").classList.remove("room");$("play").classList.remove("locked");$("play").disabled=false;edge=[0,0];cv.style.cursor=touch?"":"none";$("menu").hidden=true;$("final").hidden=true;$("touch").hidden=!touch;$("play_hud").hidden=false;audio();lock()}
 function lock(){if(touch||!cv.requestPointerLock)return;try{const p=cv.requestPointerLock();p&&p.catch(()=>say("Click once to lock the mouse",3))}catch(e){}}
 function begin(kind){mode=kind;score=[0,0];history=[];stats=[newS(),newS()];over=false;started=true;me=newP();
  setMap(pickMap);if(kind==="bot")foeName="Bot";names();resume();
@@ -796,27 +814,66 @@ addEventListener("pointerup",e=>{if(drag&&drag.id===e.pointerId)drag=null});
 addEventListener("contextmenu",e=>e.preventDefault());
 /* one finger steers, another aims, another fires: each pointer keeps its own job */
 const stick={x:0,y:0},pads=new Map(),knob=$("stick").firstChild;
-function resetTouch(){pads.clear();stick.x=stick.y=0;knob.style.transform="";$("stick").style.left=$("stick").style.top="";
+function resetTouch(){pads.clear();stick.x=stick.y=0;knob.style.transform="";place("stick");
  for(const b of document.querySelectorAll(".fire,.jmp,.rld"))b.classList.remove("on")}
 function steer(p,x,y){const r=$("stick").offsetWidth/2,dx=(x-p.ox)/r,dy=(y-p.oy)/r,m=Math.hypot(dx,dy),k=m>1?1/m:1;
  stick.x=m<.15?0:dx*k;stick.y=m<.15?0:-dy*k;knob.style.transform=`translate(calc(-50% + ${dx*k*r}px),calc(-50% + ${dy*k*r}px))`}
-$("touch").addEventListener("pointerdown",e=>{e.preventDefault();if(!playing)return;
+$("touch").addEventListener("pointerdown",e=>{e.preventDefault();if(draft)return grab(e);if(!playing)return;
  const b=e.target.closest("button"),k=b&&b.dataset.k,p={x:e.clientX,y:e.clientY,k,b};
  if(k==="menu")return pause();
  if(k==="ads")keys.ads=!keys.ads;else if(k==="c")keys.c=!keys.c;
  else if(k){keys[k]=true;act(k);b.classList.add("on")}
- else if(e.clientX<innerWidth*.42&&e.clientY>innerHeight*.3&&![...pads.values()].some(q=>q.move)){p.move=true;p.ox=e.clientX;p.oy=e.clientY;$("stick").style.left=p.ox+"px";$("stick").style.top=p.oy+"px"}
+ else if(stickZone(e.clientX,e.clientY)&&![...pads.values()].some(q=>q.move)){p.move=true;p.ox=e.clientX;p.oy=e.clientY;$("stick").style.left=p.ox+"px";$("stick").style.top=p.oy+"px"}
  pads.set(e.pointerId,p)});
-$("touch").addEventListener("pointermove",e=>{const p=pads.get(e.pointerId);if(!p||!playing)return;
+$("touch").addEventListener("pointermove",e=>{if(draft)return dragItem(e);const p=pads.get(e.pointerId);if(!p||!playing)return;
  if(p.move)steer(p,e.clientX,e.clientY);
  else if(!p.k||p.k==="fire")look((e.clientX-p.x)*2.2,(e.clientY-p.y)*2.2);
  p.x=e.clientX;p.y=e.clientY});
-const lift=e=>{const p=pads.get(e.pointerId);if(!p)return;pads.delete(e.pointerId);
- if(p.move){stick.x=stick.y=0;knob.style.transform="";$("stick").style.left=$("stick").style.top=""}
+const lift=e=>{if(draft){held=null;return}const p=pads.get(e.pointerId);if(!p)return;pads.delete(e.pointerId);
+ if(p.move){stick.x=stick.y=0;knob.style.transform="";place("stick")}
  else if(p.k&&p.k!=="ads"&&p.k!=="c"&&![...pads.values()].some(q=>q.k===p.k)){keys[p.k]=false;p.b.classList.remove("on")}
  goFull()};
 $("touch").addEventListener("pointerup",lift);$("touch").addEventListener("pointercancel",lift);
-$("rotmenu").onclick=()=>pause();
+$("rotmenu").onclick=()=>draft?endEdit(false):pause();
+
+/* ---------- custom layout: centre as a fraction of the screen, plus size and opacity ---------- */
+const ITEMS={stick:["#stick","Joystick"],fire:[".fire.big","Right fire"],fire2:[".fire.lf","Left fire"],ads:[".ads","Scope"],jump:[".jmp","Jump"],crouch:[".dck","Crouch"],reload:[".rld","Reload"],menu:[".mnu","Menu"],guns:["#guns","Weapon slots"]};
+const LKEY="maarkachra.layout";
+let layout={},draft=null,sel=null,held=null;
+const between=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
+const tidy=v=>({x:between(v.x,.03,.97,.5),y:between(v.y,.05,.95,.5),s:between(v.s,.6,1.6,1),o:between(v.o,.2,1,1)});
+try{const v=JSON.parse(localStorage.getItem(LKEY))||{};for(const k in ITEMS)if(v[k])layout[k]=tidy(v[k])}catch(e){}
+const item=k=>document.querySelector(ITEMS[k][0]);
+function place(k){const el=item(k),v=(draft||layout)[k],c=el.style;
+ if(!v){c.left=c.top=c.right=c.bottom=c.transform=c.opacity="";return}
+ c.left=v.x*100+"%";c.top=v.y*100+"%";c.right=c.bottom="auto";c.transform=`translate(-50%,-50%) scale(${v.s})`;c.opacity=v.o}
+const placeAll=()=>Object.keys(ITEMS).forEach(place);
+/* the first change to a control starts from where it currently sits */
+function entry(k){if(!draft[k]){const r=item(k).getBoundingClientRect();draft[k]=tidy({x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight})}return draft[k]}
+function stickZone(x,y){const r=$("stick").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ return Math.hypot(x-cx,y-cy)<r.width*.8||y>innerHeight*.3&&(cx<innerWidth/2?x<innerWidth*.42:x>innerWidth*.58)}
+function pick(k){sel=k;for(const i in ITEMS)item(i).classList.toggle("sel",i===k);
+ $("ename").textContent=k?ITEMS[k][1]:"All controls";
+ const v=(k&&draft[k])||draft.stick||{s:1,o:1};
+ for(const[id,n]of[["eop",v.o],["esize",v.s]]){$(id).value=Math.round(n*100);$(id).nextElementSibling.textContent=$(id).value+"%"}}
+function tune(prop,input){input.nextElementSibling.textContent=input.value+"%";
+ for(const k of sel?[sel]:Object.keys(ITEMS)){entry(k)[prop]=input.value/100;place(k)}}
+$("eop").oninput=e=>tune("o",e.target);$("esize").oninput=e=>tune("s",e.target);
+function grab(e){const el=e.target.closest("#touch>*"),k=el&&Object.keys(ITEMS).find(k=>item(k)===el);if(!k)return pick(null);
+ const v=entry(k);held={id:e.pointerId,k,dx:v.x*innerWidth-e.clientX,dy:v.y*innerHeight-e.clientY};pick(k)}
+function dragItem(e){if(!held||held.id!==e.pointerId)return;const v=draft[held.k];
+ Object.assign(v,tidy({...v,x:(e.clientX+held.dx)/innerWidth,y:(e.clientY+held.dy)/innerHeight}));place(held.k)}
+function startEdit(){goFull();draft=JSON.parse(JSON.stringify(layout));document.body.classList.add("ingame","editing");
+ $("menu").hidden=true;$("touch").hidden=false;$("touch").classList.add("edit");$("edit").hidden=false;placeAll();pick(null)}
+function endEdit(save){if(!draft)return;
+ if(save){layout=draft;try{localStorage.setItem(LKEY,JSON.stringify(layout))}catch(e){}}
+ pick(null);draft=held=null;document.body.classList.remove("ingame","editing");
+ $("touch").classList.remove("edit");$("touch").hidden=true;$("edit").hidden=true;$("menu").hidden=false;placeAll()}
+$("custom").hidden=!touch;$("custom").onclick=startEdit;
+$("esave").onclick=()=>endEdit(true);$("ecancel").onclick=()=>endEdit(false);
+$("ereset").onclick=()=>{draft={};placeAll();pick(null)};$("eall").onclick=()=>pick(null);
+$("eflip").onclick=()=>$("edit").classList.toggle("low");
+placeAll();
 me.x=13;me.z=19;me.yaw=-.6;me.pitch=.22;them.x=0;them.z=9;them.yaw=Math.PI;
 window.__duel={get me(){return me},get them(){return them},get score(){return score},get phase(){return phase},get round(){return round},get chick(){return chick},skip(){phaseT=0},drop(x,z){spawnChick(x,z)},end:endRound};
 requestAnimationFrame(loop);
