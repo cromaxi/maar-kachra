@@ -75,8 +75,49 @@ small{opacity:.75;line-height:1.5}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
 th,td{padding:8px;border-bottom:1px solid #fff2}th{font-size:13px;opacity:.7}
 tr.you{background:#10807a66}tr.them{background:#b8323f55}
-#touch button{position:fixed;width:56px;height:56px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
+/* touch controls, laid out like a mobile shooter */
+#touch{--u:clamp(40px,14vmin,64px);position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch button{position:absolute;width:var(--u);height:var(--u);padding:0;border-radius:50%;background:#0b0f1666;border:1.5px solid #ffffff80;display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
+#touch svg{width:56%;height:56%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#touch button.on{background:#ffb020b0;border-color:#ffd27a}
+#touch button *{pointer-events:none}
+#touch .big{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);right:calc(var(--u)*1.4 + env(safe-area-inset-right,0px));bottom:calc(var(--u)*.95)}
+#touch .lf{left:calc(var(--u)*.35 + env(safe-area-inset-left,0px));bottom:calc(var(--u)*3.05)}
+#touch .ads{right:calc(var(--u)*.4);bottom:calc(var(--u)*2.45)}
+#touch .jmp{right:calc(var(--u)*.2);bottom:calc(var(--u)*1.25)}
+#touch .dck{right:calc(var(--u)*.6);bottom:calc(var(--u)*.12)}
+#touch .rld{right:calc(var(--u)*3.1);bottom:calc(var(--u)*.2)}
+#touch .mnu{top:8px;right:calc(8px + env(safe-area-inset-right,0px));width:36px;height:36px}
+#stick{position:absolute;width:calc(var(--u)*2.5);height:calc(var(--u)*2.5);left:calc(var(--u)*1.55);top:calc(100% - var(--u)*1.55);transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #ffffff66;background:#0b0f1640;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:42%;height:42%;border-radius:50%;background:#ffffffb0;transform:translate(-50%,-50%)}
+#guns{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:6px}
+#touch #guns button{position:static;width:calc(var(--u)*2.1);height:calc(var(--u)*.95);border-radius:8px;display:flex;flex-direction:column;justify-content:center;line-height:1}
+#guns span{font-size:11px;opacity:.85}#guns b{font-size:19px}
+#touch #guns button.on{background:#0b0f16b0;border:2px solid #ffc53d}
+body.touch #ammo{display:none}
+body.touch .track{height:9px;border-width:1px}
+body.touch #hp0{left:50%;top:auto;bottom:calc(clamp(40px,14vmin,64px)*.95 + 12px);transform:translateX(-50%);width:min(240px,32vw)}
+body.touch #hp1{top:8px;right:calc(52px + env(safe-area-inset-right,0px));width:min(170px,24vw)}
+body.touch .hp .label{font-size:13px}
+body.touch .hp .plus{position:absolute;right:-42px;bottom:-8px;font-size:20px}
+body.touch #board{top:5px;transform:translateX(-50%) scale(.8);transform-origin:top center}
+#rotate{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0a0d1ff2;font-size:16px;text-align:center}
+#rotate b{font-family:"Bungee",system-ui,sans-serif;font-size:22px;font-weight:400}
+@media(orientation:portrait){body.touch.ingame #rotate{display:flex}}
+/* phone held sideways: the whole lobby has to fit without scrolling */
+@media(orientation:landscape) and (max-height:500px){
+ #menu{padding:4px 8px;gap:4px}#menu header p,#menu .or,.tag{display:none}
+ #menu h1{font-size:clamp(20px,9vh,34px)}
+ #menu .panel{margin:auto;width:min(620px,100%);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;align-items:center}
+ #menu input,#menu button{padding:5px 6px;font-size:14px;min-height:32px}#menu #play{font-size:15px}
+ #menu details,#net{grid-column:1/-1;font-size:12px;margin:0}#menu details{max-height:30vh;overflow:auto}
+ #roomcode{font-size:20px;line-height:1}#roomcode small{font-size:10px}
+ #menu .panel.room{width:min(440px,calc(100vw - 270px))}
+ #menu .rdy{top:45%;width:118px;font-size:15px}.rdy.l{left:8px}.rdy.r{left:auto;right:8px}
+ #toast{top:auto;bottom:6px}
+ #count{font-size:56px;top:28%}#msg{font-size:20px;top:22%}
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Bungee&display=swap">
 </head><body>
@@ -90,9 +131,14 @@ tr.you{background:#10807a66}tr.them{background:#b8323f55}
 </div>
 <div class="hud" id="msg"></div><div class="hud" id="count"></div>
 <div id="touch" hidden>
-<button data-k="w" style="left:76px;bottom:180px">▲</button><button data-k="a" style="left:16px;bottom:120px">◀</button><button data-k="d" style="left:136px;bottom:120px">▶</button><button data-k="s" style="left:76px;bottom:60px">▼</button>
-<button data-k="fire" style="right:16px;bottom:130px">Fire</button><button data-k="ads" style="right:80px;bottom:140px">Aim</button><button data-k="r" style="right:80px;bottom:76px">Load</button><button data-k="swap" style="right:16px;bottom:194px">Gun</button><button data-k="jump" style="right:144px;bottom:100px">Jump</button><button data-k="menu" style="right:16px;bottom:258px">Menu</button>
+<div id="stick"><i></i></div>
+<button class="fire big" data-k="fire" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21v-9q0-6 4-9q4 3 4 9v9zM8 17h8"/></svg></button><button class="fire lf" data-k="fire" aria-label="Fire, left hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21v-9q0-6 4-9q4 3 4 9v9zM8 17h8"/></svg></button>
+<button class="ads" data-k="ads" aria-label="Scope"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></svg></button><button class="jmp" data-k="jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l-6 7h4v5h4v-5h4zM7 20h10"/></svg></button>
+<button class="dck" data-k="c" aria-label="Crouch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="6" r="2.5"/><path d="M12 9l-4 5l6 1l-1 6M12 10l5 3M8 14l-3 6"/></svg></button><button class="rld" data-k="r" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.5-5.4M17 2v5h-5"/></svg></button>
+<button class="mnu" data-k="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+<div id="guns"><button data-k="1"><span>AK-47</span><b></b></button><button data-k="2"><span>Glock</span><b></b></button></div>
 </div>
+<div id="rotate"><b>Turn your phone sideways</b><span>Maar Kachra is played in landscape</span><button id="rotmenu">Back to menu</button></div>
 <div class="screen lobby" id="menu">
 <div class="tag day">CHARMINAR · DAY</div><div class="tag nite">NIGHTCITY · NIGHT</div>
 <button class="rdy l" id="rdy0" hidden></button><button class="rdy r" id="rdy1" hidden></button><div id="toast" role="status"></div>
@@ -425,7 +471,7 @@ function endRound(won){
  if(mode==="friend"&&referee())send({k:"end",n:round,hostWon:won})}
 function lose(){if(referee())endRound(false);else send({k:"dead",n:round})}
 function finish(){
- over=true;playing=false;phase="idle";const[a,b]=score;$("count").textContent="";$("msg").textContent="";
+ over=true;playing=false;phase="idle";resetTouch();document.body.classList.remove("ingame");const[a,b]=score;$("count").textContent="";$("msg").textContent="";
  $("verdict").textContent=(a>b?"VICTORY ":"DEFEAT ")+a+" : "+b;
  const foe=foeName,tr=(c,n,s,r)=>`<tr class="${c}"><th scope="row">${n}</th><td>${r}</td><td>${s.k}</td><td>${s.d}</td><td>${s.h}</td><td>${s.dmg}</td><td>${s.c}</td></tr>`;
  $("table").innerHTML="<tr><th>Player</th><th>Rounds</th><th>Kills</th><th>Deaths</th><th>Headshots</th><th>Damage</th><th>Chickens</th></tr>"+tr("you",myName(),stats[0],a)+tr("them",foe,stats[1],b)+
@@ -530,7 +576,7 @@ function update(dt){
  me.duck+=Math.max(-dt*7,Math.min(dt*7,(keys.c?1:0)-me.duck));
  {const g=ground(me.x,me.z,me.y);if(me.vy>0||me.y>g+.001){me.vy-=14*dt;me.y+=me.vy*dt;const f=ground(me.x,me.z,me.y);if(me.vy<=0&&me.y<=f){me.y=f;me.vy=0;if(audio())burst(.2,.1,"lowpass",300)}}else{me.y=g;me.vy=0}}
  if(!me.dead&&phase!=="freeze"){
-  const f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0),top=me.duck>.5?1.9:keys.shift||aim>.5?2.5:me.gun===AK?4.6:5.1,l=top/(Math.hypot(f,s)||1);
+  const f=(keys.w?1:0)-(keys.s?1:0)+stick.y,s=(keys.d?1:0)-(keys.a?1:0)+stick.x,top=me.duck>.5?1.9:keys.shift||aim>.5?2.5:me.gun===AK?4.6:5.1,l=top/Math.max(1,Math.hypot(f,s));
   drive(me,(Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*l,(-Math.cos(me.yaw)*f+Math.sin(me.yaw)*s)*l,dt);
   footsteps(me,keys.shift||me.duck>.5?0:1);
   if(keys.fire){shoot();if(!GUNS[me.gun].auto)keys.fire=false}}
@@ -631,14 +677,21 @@ function hud(){
  $("ammo").innerHTML=`<div id="slots">${me.gun===AK?"▶ ":""}1 AK-47<br>${me.gun===GLOCK?"▶ ":""}2 Glock</div>${me.reload?"RELOADING":me.ammo[me.gun]+" / "+g.mag}`;
  const t=phase==="freeze"?Math.ceil(phaseT):Math.floor(roundT);$("time").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
  $("rnd").textContent="ROUND "+round+"/"+ROUNDS;
+ if(touch){document.querySelectorAll("#guns button").forEach((b,i)=>{const id=i?GLOCK:AK,on=me.gun===id;b.classList.toggle("on",on);
+  const t=on&&me.reload?"…":me.ammo[id]+"/"+GUNS[id].mag,e=b.lastChild;if(e.textContent!==t)e.textContent=t});
+  const q=k=>document.querySelector("#touch ."+k).classList;q("ads").toggle("on",!!keys.ads);q("dck").toggle("on",!!keys.c)}
  $("mark").style.opacity=markT>0?1:0;$("cross").style.visibility=aim>.5?"hidden":""}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- if(started&&!over&&(playing||mode==="friend"))update(dt);
+ if(started&&!over&&(mode==="friend"||playing&&!(touch&&innerHeight>innerWidth)))update(dt);
  $("menu").classList.toggle("lobby",!started);if(started){render();hud()}else renderLobby(now);requestAnimationFrame(loop)}
 const touch=matchMedia("(pointer:coarse)").matches;
-function pause(text){playing=false;aim=0;edge=[0,0];cv.style.cursor="";for(const k in keys)keys[k]=false;$("menu").hidden=false;$("touch").hidden=true;$("play").textContent=started&&!over?"Resume":"Play against bot";$("leave").hidden=!started;if(text)$("net").textContent=text;if(document.pointerLockElement)document.exitPointerLock()}
-function resume(){playing=true;for(const i of["rdy0","rdy1","exit","roomcode"])$(i).hidden=true;document.querySelector("#menu .panel").classList.remove("room");$("play").classList.remove("locked");$("play").disabled=false;edge=[0,0];cv.style.cursor=touch?"":"none";$("menu").hidden=true;$("final").hidden=true;$("touch").hidden=!touch;$("play_hud").hidden=false;audio();lock()}
+document.body.classList.toggle("touch",touch);
+/* hide the browser bars and hold the phone in landscape, where the browser allows it */
+function goFull(){const d=document.documentElement;if(!touch||document.fullscreenElement||!d.requestFullscreen)return;
+ d.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}
+function pause(text){playing=false;resetTouch();document.body.classList.remove("ingame");aim=0;edge=[0,0];cv.style.cursor="";for(const k in keys)keys[k]=false;$("menu").hidden=false;$("touch").hidden=true;$("play").textContent=started&&!over?"Resume":"Play against bot";$("leave").hidden=!started;if(text)$("net").textContent=text;if(document.pointerLockElement)document.exitPointerLock()}
+function resume(){playing=true;resetTouch();document.body.classList.add("ingame");goFull();for(const i of["rdy0","rdy1","exit","roomcode"])$(i).hidden=true;document.querySelector("#menu .panel").classList.remove("room");$("play").classList.remove("locked");$("play").disabled=false;edge=[0,0];cv.style.cursor=touch?"":"none";$("menu").hidden=true;$("final").hidden=true;$("touch").hidden=!touch;$("play_hud").hidden=false;audio();lock()}
 function lock(){if(touch||!cv.requestPointerLock)return;try{const p=cv.requestPointerLock();p&&p.catch(()=>say("Click once to lock the mouse",3))}catch(e){}}
 function begin(kind){mode=kind;score=[0,0];history=[];stats=[newS(),newS()];over=false;started=true;me=newP();
  setMap(pickMap);if(kind==="bot")foeName="Bot";names();resume();
@@ -741,10 +794,29 @@ addEventListener("mousedown",e=>{if(!playing||touch||e.target!==cv)return;e.prev
 addEventListener("mouseup",e=>{if(e.button===0)keys.fire=false;if(e.button===2)keys.ads=false});
 addEventListener("pointerup",e=>{if(drag&&drag.id===e.pointerId)drag=null});
 addEventListener("contextmenu",e=>e.preventDefault());
-document.querySelectorAll("#touch button").forEach(b=>{const k=b.dataset.k;
- if(k==="ads"){b.onpointerdown=e=>{e.preventDefault();keys.ads=!keys.ads};return}
- if(k==="menu"){b.onclick=()=>pause();return}
- b.onpointerdown=e=>{e.preventDefault();keys[k]=true;act(k)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false});
+/* one finger steers, another aims, another fires: each pointer keeps its own job */
+const stick={x:0,y:0},pads=new Map(),knob=$("stick").firstChild;
+function resetTouch(){pads.clear();stick.x=stick.y=0;knob.style.transform="";$("stick").style.left=$("stick").style.top="";
+ for(const b of document.querySelectorAll(".fire,.jmp,.rld"))b.classList.remove("on")}
+function steer(p,x,y){const r=$("stick").offsetWidth/2,dx=(x-p.ox)/r,dy=(y-p.oy)/r,m=Math.hypot(dx,dy),k=m>1?1/m:1;
+ stick.x=m<.15?0:dx*k;stick.y=m<.15?0:-dy*k;knob.style.transform=`translate(calc(-50% + ${dx*k*r}px),calc(-50% + ${dy*k*r}px))`}
+$("touch").addEventListener("pointerdown",e=>{e.preventDefault();if(!playing)return;
+ const b=e.target.closest("button"),k=b&&b.dataset.k,p={x:e.clientX,y:e.clientY,k,b};
+ if(k==="menu")return pause();
+ if(k==="ads")keys.ads=!keys.ads;else if(k==="c")keys.c=!keys.c;
+ else if(k){keys[k]=true;act(k);b.classList.add("on")}
+ else if(e.clientX<innerWidth*.42&&e.clientY>innerHeight*.3&&![...pads.values()].some(q=>q.move)){p.move=true;p.ox=e.clientX;p.oy=e.clientY;$("stick").style.left=p.ox+"px";$("stick").style.top=p.oy+"px"}
+ pads.set(e.pointerId,p)});
+$("touch").addEventListener("pointermove",e=>{const p=pads.get(e.pointerId);if(!p||!playing)return;
+ if(p.move)steer(p,e.clientX,e.clientY);
+ else if(!p.k||p.k==="fire")look((e.clientX-p.x)*2.2,(e.clientY-p.y)*2.2);
+ p.x=e.clientX;p.y=e.clientY});
+const lift=e=>{const p=pads.get(e.pointerId);if(!p)return;pads.delete(e.pointerId);
+ if(p.move){stick.x=stick.y=0;knob.style.transform="";$("stick").style.left=$("stick").style.top=""}
+ else if(p.k&&p.k!=="ads"&&p.k!=="c"&&![...pads.values()].some(q=>q.k===p.k)){keys[p.k]=false;p.b.classList.remove("on")}
+ goFull()};
+$("touch").addEventListener("pointerup",lift);$("touch").addEventListener("pointercancel",lift);
+$("rotmenu").onclick=()=>pause();
 me.x=13;me.z=19;me.yaw=-.6;me.pitch=.22;them.x=0;them.z=9;them.yaw=Math.PI;
 window.__duel={get me(){return me},get them(){return them},get score(){return score},get phase(){return phase},get round(){return round},get chick(){return chick},skip(){phaseT=0},drop(x,z){spawnChick(x,z)},end:endRound};
 requestAnimationFrame(loop);
